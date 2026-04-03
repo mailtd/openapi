@@ -1,0 +1,46 @@
+openapi: 3.1.0
+info:
+  title: Mail.td API - WebSocket
+  version: "2.0.0"
+  description: |
+    WebSocket endpoint for real-time email notifications.
+  contact:
+    name: Mail.td
+    url: https://docs.mail.td
+
+servers:
+  - url: https://api.mail.td
+
+tags:
+  - name: WebSocket
+    description: Real-time email notifications
+
+paths:
+  /api/ws:
+    get:
+      tags: [WebSocket]
+      summary: WebSocket for real-time email notifications
+      operationId: websocketConnect
+      description: |
+        Upgrade to WebSocket for real-time notifications.
+
+        **Connection flow:**
+        1. Connect to `wss://api.mail.td/api/ws`
+        2. Send auth message: `{"type": "auth", "token": "<jwt>"}`
+        3. Server responds with `{"type": "auth_ok"}` or `{"error": "..."}`
+
+        **Incoming messages (server → client):**
+        ```json
+        {
+          "id": "message-uuid",
+          "from": "sender@example.com",
+          "subject": "Email subject",
+          "account_id": "account-uuid",
+          "address": "you@mail.td"
+        }
+        ```
+
+        **Keep-alive:** Server sends periodic pings. Client must respond with pongs.
+      responses:
+        "101":
+          description: Switching protocols (WebSocket upgrade)

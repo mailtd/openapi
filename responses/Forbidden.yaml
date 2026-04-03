@@ -1,0 +1,5 @@
+description: Insufficient permissions or limit reached
+content:
+  application/json:
+    schema:
+      $ref: "../schemas/Error.yaml"

@@ -1,0 +1,166 @@
+openapi: 3.1.0
+info:
+  title: Mail.td API - Authentication
+  version: "2.0.0"
+  description: |
+    Public authentication endpoints for the Mail.td developer email platform.
+    Create mailboxes, sign in, and list available domains.
+  contact:
+    name: Mail.td
+    url: https://docs.mail.td
+
+servers:
+  - url: https://api.mail.td
+
+tags:
+  - name: Auth
+    description: Public authentication and account creation
+
+paths:
+  /api/domains:
+    get:
+      tags: [Auth]
+      summary: List available domains
+      operationId: listDomains
+      description: Returns all system domains available for creating mailboxes.
+      responses:
+        "200":
+          description: List of available domains
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  domains:
+                    type: array
+                    items:
+                      $ref: "../schemas/Domain.yaml"
+
+  /api/challenge:
+    get:
+      tags: [Auth]
+      summary: Get proof-of-work challenge
+      operationId: getChallenge
+      description: |
+        Returns a proof-of-work challenge that must be solved before creating a free account.
+        The client must find a nonce such that SHA-256(salt + nonce) has the required number of leading zero bits.
+      responses:
+        "200":
+          description: PoW challenge
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/PoWChallenge.yaml"
+
+  /api/accounts:
+    post:
+      tags: [Auth]
+      summary: Create a new email address
+      operationId: createAccount
+      description: |
+        Create a new mailbox on any available system domain.
+
+        **Free users:** Must include a solved proof-of-work challenge (`pow` field).
+
+        **Pro users:** Include a Pro Bearer token (`Authorization: Bearer <pro_token>`)
+        to create mailboxes on both system domains and your verified custom domains.
+        PoW is not required for Pro users.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address]
+              properties:
+                address:
+                  type: string
+                  format: email
+                  examples:
+                    - user@mail.td
+                password:
+                  type: string
+                  description: Mailbox password (plain text, hashed server-side)
+                  examples:
+                    - mypassword123
+                auth_key:
+                  type: string
+                  description: Pre-hashed auth key (alternative to password)
+                pow:
+                  $ref: "../schemas/PoWSolution.yaml"
+                turnstile_token:
+                  type: string
+                  description: Cloudflare Turnstile token (browser flow, alternative to PoW)
+      responses:
+        "201":
+          description: Email address created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  address:
+                    type: string
+                    format: email
+                  token:
+                    type: string
+                    description: JWT token for accessing this mailbox
+        "400":
+          $ref: "../responses/BadRequest.yaml"
+        "403":
+          description: PoW verification failed or mailbox limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"
+        "409":
+          $ref: "../responses/Conflict.yaml"
+        "429":
+          $ref: "../responses/RateLimited.yaml"
+
+  /api/token:
+    post:
+      tags: [Auth]
+      summary: Sign in to an existing mailbox
+      operationId: login
+      description: Returns a JWT token for accessing a mailbox. Token is valid for 7 days.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address]
+              properties:
+                address:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  description: Mailbox password (plain text)
+                auth_key:
+                  type: string
+                  description: Pre-hashed auth key (alternative to password)
+      responses:
+        "200":
+          description: Sign-in successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  address:
+                    type: string
+                    format: email
+                  token:
+                    type: string
+        "400":
+          $ref: "../responses/BadRequest.yaml"
+        "401":
+          $ref: "../responses/Unauthorized.yaml"

@@ -1,0 +1,14 @@
+type: object
+properties:
+  type:
+    type: string
+    examples:
+      - TXT
+  host:
+    type: string
+  value:
+    type: string
+  priority:
+    type:
+      - integer
+      - "null"

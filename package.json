@@ -1,0 +1,24 @@
+{
+  "name": "@mailtd/openapi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Official OpenAPI 3.1.0 specifications for the Mail.td API",
+  "scripts": {
+    "lint": "spectral lint specs/*.yaml",
+    "bundle": "node scripts/bundle.js",
+    "bundle:json": "node scripts/bundle.js --json",
+    "validate": "bash scripts/validate.sh",
+    "docs": "npx @redocly/cli build-docs dist/openapi.yaml -o docs/index.html",
+    "docs:preview": "npx @redocly/cli preview-docs dist/openapi.yaml",
+    "sdk:typescript": "bash scripts/generate-sdks.sh typescript",
+    "sdk:python": "bash scripts/generate-sdks.sh python",
+    "sdk:go": "bash scripts/generate-sdks.sh go",
+    "sdk:all": "bash scripts/generate-sdks.sh all",
+    "ci": "npm run lint && npm run bundle && npm run validate"
+  },
+  "devDependencies": {
+    "@stoplight/spectral-cli": "^6.14.0",
+    "@redocly/cli": "^1.25.0",
+    "yaml": "^2.6.0"
+  }
+}

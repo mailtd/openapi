@@ -1,0 +1,23 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  url:
+    type: string
+    format: uri
+  events:
+    type: array
+    items:
+      type: string
+  secret:
+    type: string
+    description: "Prefixed with whsec_. Only returned on creation."
+  status:
+    type: string
+    enum:
+      - active
+      - failed
+  created_at:
+    type: string
+    format: date-time

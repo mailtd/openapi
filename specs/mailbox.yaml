@@ -1,0 +1,284 @@
+openapi: 3.1.0
+info:
+  title: Mail.td API - Mailbox
+  version: "2.0.0"
+  description: |
+    Unified account-scoped mailbox operations. Accepts both free mailbox JWTs and Pro tokens.
+    Pro users can manage all their mailboxes through these endpoints.
+  contact:
+    name: Mail.td
+    url: https://docs.mail.td
+
+servers:
+  - url: https://api.mail.td
+
+tags:
+  - name: Accounts
+    description: Mailbox account operations
+  - name: Messages
+    description: Email message operations
+
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: "../security/schemes.yaml#/BearerAuth"
+    ProBearerAuth:
+      $ref: "../security/schemes.yaml#/ProBearerAuth"
+
+paths:
+  /api/accounts/{account_id}:
+    get:
+      tags: [Accounts]
+      summary: Get mailbox info
+      operationId: getAccount
+      description: Accepts free mailbox JWT or Pro token. Pro users can access any mailbox they own.
+      security:
+        - BearerAuth: []
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/AccountId.yaml"
+      responses:
+        "200":
+          description: Mailbox details
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/AccountInfo.yaml"
+        "404":
+          $ref: "../responses/NotFound.yaml"
+    delete:
+      tags: [Accounts]
+      summary: Delete email address
+      operationId: deleteAccount
+      description: Permanently deletes the mailbox and all emails. Pro users must have active subscription.
+      security:
+        - BearerAuth: []
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/AccountId.yaml"
+      responses:
+        "204":
+          description: Email address and all messages deleted
+        "402":
+          description: Subscription expired (Pro users)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"
+
+  /api/accounts/{account_id}/reset-password:
+    put:
+      tags: [Accounts]
+      summary: Reset mailbox password
+      operationId: resetAccountPassword
+      description: Resets the mailbox password and invalidates all existing JWTs.
+      security:
+        - BearerAuth: []
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/AccountId.yaml"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  description: New mailbox password (plain text)
+                auth_key:
+                  type: string
+                  description: Pre-hashed auth key (alternative to password)
+      responses:
+        "200":
+          description: Password reset
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    examples:
+                      - password_reset
+        "400":
+          $ref: "../responses/BadRequest.yaml"
+
+  /api/accounts/{account_id}/messages:
+    get:
+      tags: [Messages]
+      summary: List messages
+      operationId: listMessages
+      description: Returns paginated list of messages. Up to 30 items per page.
+      security:
+        - BearerAuth: []
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/AccountId.yaml"
+        - $ref: "../parameters/Page.yaml"
+      responses:
+        "200":
+          description: Paginated message list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: "../schemas/EmailSummary.yaml"
+                  page:
+                    type: integer
+
+  /api/accounts/{account_id}/messages/read:
+    put:
+      tags: [Messages]
+      summary: Batch mark messages as read
+      operationId: batchMarkRead
+      description: Mark multiple messages as read by ID, or mark all unread messages as read.
+      security:
+        - BearerAuth: []
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/AccountId.yaml"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  description: Message IDs to mark as read (max 200)
+                all:
+                  type: boolean
+                  description: Mark all unread messages as read
+      responses:
+        "200":
+          description: Messages marked as read
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updated:
+                    type: integer
+        "400":
+          $ref: "../responses/BadRequest.yaml"
+
+  /api/accounts/{account_id}/messages/{id}:
+    get:
+      tags: [Messages]
+      summary: Get a single message
+      operationId: getMessage
+      description: Returns the full message detail including text/HTML body and attachment metadata.
+      security:
+        - BearerAuth: []
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/AccountId.yaml"
+        - $ref: "../parameters/MessageId.yaml"
+      responses:
+        "200":
+          description: Full message detail
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/EmailDetail.yaml"
+        "404":
+          $ref: "../responses/NotFound.yaml"
+        "410":
+          $ref: "../responses/Gone.yaml"
+    delete:
+      tags: [Messages]
+      summary: Delete a message
+      operationId: deleteMessage
+      description: Permanently deletes a single message.
+      security:
+        - BearerAuth: []
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/AccountId.yaml"
+        - $ref: "../parameters/MessageId.yaml"
+      responses:
+        "204":
+          description: Message deleted
+        "404":
+          $ref: "../responses/NotFound.yaml"
+
+  /api/accounts/{account_id}/messages/{id}/source:
+    get:
+      tags: [Messages]
+      summary: Download raw EML source
+      operationId: getMessageSource
+      description: Returns the original raw email in RFC 822 format.
+      security:
+        - BearerAuth: []
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/AccountId.yaml"
+        - $ref: "../parameters/MessageId.yaml"
+      responses:
+        "200":
+          description: Raw email source
+          content:
+            message/rfc822:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "../responses/NotFound.yaml"
+        "410":
+          $ref: "../responses/Gone.yaml"
+
+  /api/accounts/{account_id}/messages/{id}/read:
+    put:
+      tags: [Messages]
+      summary: Mark message as read
+      operationId: markMessageRead
+      description: Marks a single message as read. Idempotent.
+      security:
+        - BearerAuth: []
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/AccountId.yaml"
+        - $ref: "../parameters/MessageId.yaml"
+      responses:
+        "204":
+          description: Message marked as read (idempotent)
+
+  /api/accounts/{account_id}/messages/{id}/attachments/{index}:
+    get:
+      tags: [Messages]
+      summary: Download an attachment
+      operationId: getAttachment
+      description: Downloads a message attachment by its zero-based index.
+      security:
+        - BearerAuth: []
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/AccountId.yaml"
+        - $ref: "../parameters/MessageId.yaml"
+        - $ref: "../parameters/AttachmentIndex.yaml"
+      responses:
+        "200":
+          description: Attachment binary
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "../responses/NotFound.yaml"
+        "410":
+          $ref: "../responses/Gone.yaml"

@@ -1,0 +1,22 @@
+name: Lint OpenAPI Specs
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - run: npm ci
+      - name: Lint specs with Spectral
+        run: npm run lint
+      - name: Bundle specs
+        run: npm run bundle
+      - name: Validate bundled spec with Redocly
+        run: npx @redocly/cli lint dist/openapi.yaml

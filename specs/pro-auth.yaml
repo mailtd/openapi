@@ -1,0 +1,201 @@
+openapi: 3.1.0
+info:
+  title: Mail.td API - Pro Authentication
+  version: "2.0.0"
+  description: |
+    Pro user registration, login, logout, and password management.
+  contact:
+    name: Mail.td
+    url: https://docs.mail.td
+
+servers:
+  - url: https://api.mail.td
+
+tags:
+  - name: Pro Auth
+    description: Pro user authentication
+
+paths:
+  /api/user/register:
+    post:
+      tags: [Pro Auth]
+      summary: Register a Pro account
+      operationId: proRegister
+      description: Creates a new Pro user account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  description: "8-72 characters, at least 1 letter and 1 digit"
+      responses:
+        "201":
+          description: Account created. Session token set via cookie.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id:
+                    type: string
+                    format: uuid
+                  email:
+                    type: string
+                    format: email
+                  plan:
+                    type: string
+                    examples:
+                      - pro
+                  status:
+                    type: string
+                    examples:
+                      - pending
+        "400":
+          $ref: "../responses/BadRequest.yaml"
+        "409":
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"
+
+  /api/user/login:
+    post:
+      tags: [Pro Auth]
+      summary: Sign in to Pro account
+      operationId: proLogin
+      description: Authenticates a Pro user and returns a JWT token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Sign-in successful. Session token set via cookie.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id:
+                    type: string
+                    format: uuid
+                  email:
+                    type: string
+                    format: email
+                  plan:
+                    type: string
+                  status:
+                    type: string
+                    enum: [pending, active, suspended]
+                  downgraded:
+                    type: boolean
+        "400":
+          $ref: "../responses/BadRequest.yaml"
+        "401":
+          $ref: "../responses/Unauthorized.yaml"
+
+  /api/user/logout:
+    post:
+      tags: [Pro Auth]
+      summary: Log out
+      operationId: proLogout
+      description: Clears the Pro session cookie.
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    examples:
+                      - logged_out
+
+  /api/user/password-reset-request:
+    post:
+      tags: [Pro Auth]
+      summary: Request password reset
+      operationId: proPasswordResetRequest
+      description: Always returns 200 to prevent email enumeration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "200":
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    examples:
+                      - "if the email exists, a reset link has been sent"
+
+  /api/user/password-reset:
+    post:
+      tags: [Pro Auth]
+      summary: Reset Pro account password
+      operationId: proPasswordReset
+      description: Resets the password using a token from the reset email.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token:
+                  type: string
+                  description: Reset token from email
+                password:
+                  type: string
+                  description: "New password (8-72 characters, at least 1 letter and 1 digit)"
+      responses:
+        "200":
+          description: Password updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    examples:
+                      - password_updated
+        "400":
+          description: Invalid or expired token, or validation error
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"

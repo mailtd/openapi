@@ -1,0 +1,11 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  domain:
+    type: string
+  default:
+    type: boolean
+  sort_order:
+    type: integer

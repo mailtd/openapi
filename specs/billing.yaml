@@ -1,0 +1,176 @@
+openapi: 3.1.0
+info:
+  title: Mail.td API - Billing
+  version: "2.0.0"
+  description: |
+    Subscription management and billing endpoints for Pro users.
+  contact:
+    name: Mail.td
+    url: https://docs.mail.td
+
+servers:
+  - url: https://api.mail.td
+
+tags:
+  - name: Subscription
+    description: Subscription and billing management
+
+components:
+  securitySchemes:
+    ProBearerAuth:
+      $ref: "../security/schemes.yaml#/ProBearerAuth"
+
+paths:
+  /api/user/subscription/status:
+    get:
+      tags: [Subscription]
+      summary: Get subscription status
+      operationId: getSubscriptionStatus
+      description: Returns the current subscription status and scheduled changes.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: Subscription status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: ["", active, canceled, past_due]
+                    description: Empty string if no subscription
+                  cancel_mode:
+                    type: string
+                    enum: ["", refund_now, cancel_end_of_period, scheduled_cancel, canceled, past_due]
+                  scheduled_cancel_at:
+                    type:
+                      - object
+                      - "null"
+                    properties:
+                      action:
+                        type: string
+                      effective_at:
+                        type: string
+                        format: date-time
+
+  /api/user/subscription/cancel:
+    post:
+      tags: [Subscription]
+      summary: Cancel subscription
+      operationId: cancelSubscription
+      description: |
+        Within 14 days of first payment: immediate cancel with full refund.
+        After 14 days: cancel at end of billing period.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: Cancellation processed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cancel_mode:
+                    type: string
+                    enum: [refund_now, canceled_refund_pending, cancel_end_of_period]
+        "400":
+          description: No subscription or not active
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"
+
+  /api/user/subscription/resume:
+    post:
+      tags: [Subscription]
+      summary: Resume a scheduled cancellation
+      operationId: resumeSubscription
+      description: Revokes a scheduled cancellation. Only works if subscription is active with a pending scheduled change.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: Subscription resumed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    examples:
+                      - resumed
+        "400":
+          description: No subscription or cannot resume
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"
+
+  /api/user/billing/portal:
+    post:
+      tags: [Subscription]
+      summary: Get billing portal URL
+      operationId: getBillingPortal
+      description: Returns a URL to the Paddle customer portal for managing payment methods and invoices.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: Paddle customer portal URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    format: uri
+        "400":
+          description: No subscription
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"
+
+  /api/user/checkout-token:
+    post:
+      tags: [Subscription]
+      summary: Create checkout session
+      operationId: getCheckoutToken
+      description: Generates a one-time checkout session (valid 30 minutes) for Paddle checkout.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: Checkout session created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session_id:
+                    type: string
+                  user_id:
+                    type: string
+                    format: uuid
+                  price_id:
+                    type: string
+                  sig:
+                    type: string
+                    description: HMAC-SHA256 signature to prevent price tampering
+        "403":
+          description: User suspended
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"
+        "409":
+          description: Already subscribed
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"

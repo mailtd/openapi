@@ -1,0 +1,572 @@
+openapi: 3.1.0
+info:
+  title: Mail.td API - Pro Management
+  version: "2.0.0"
+  description: |
+    Pro user management endpoints: profile, mailbox accounts, custom domains, webhooks, and API tokens.
+  contact:
+    name: Mail.td
+    url: https://docs.mail.td
+
+servers:
+  - url: https://api.mail.td
+
+tags:
+  - name: Pro User
+    description: Pro user profile
+  - name: Pro Accounts
+    description: Pro mailbox management
+  - name: Pro Domains
+    description: Custom domain management
+  - name: Pro Webhooks
+    description: Webhook management
+  - name: Pro Tokens
+    description: API token management
+
+components:
+  securitySchemes:
+    ProBearerAuth:
+      $ref: "../security/schemes.yaml#/ProBearerAuth"
+
+paths:
+  # ──────────────────────────────────────────────
+  # Pro User Profile
+  # ──────────────────────────────────────────────
+
+  /api/user/me:
+    get:
+      tags: [Pro User]
+      summary: Get Pro user profile
+      operationId: proGetMe
+      description: Returns the authenticated Pro user's profile including plan limits and usage.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: Pro user details
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/ProUser.yaml"
+
+  # ──────────────────────────────────────────────
+  # Pro Accounts
+  # ──────────────────────────────────────────────
+
+  /api/user/accounts:
+    get:
+      tags: [Pro Accounts]
+      summary: List mailboxes under Pro account
+      operationId: proListAccounts
+      description: Returns all mailboxes owned by the Pro user.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: List of mailboxes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accounts:
+                    type: array
+                    items:
+                      $ref: "../schemas/Account.yaml"
+
+  /api/user/accounts/{id}:
+    delete:
+      tags: [Pro Accounts]
+      summary: Delete a mailbox
+      operationId: proDeleteAccount
+      description: Permanently deletes a mailbox and all its emails. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Mailbox and all its emails deleted
+
+  /api/user/accounts/{id}/reset-password:
+    put:
+      tags: [Pro Accounts]
+      summary: Reset a mailbox password
+      operationId: proResetAccountPassword
+      description: Resets the password for a mailbox. Invalidates all existing JWTs. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  description: New mailbox password (plain text)
+                auth_key:
+                  type: string
+                  description: Pre-hashed auth key (alternative to password)
+      responses:
+        "200":
+          description: Password reset
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    examples:
+                      - password_reset
+        "400":
+          $ref: "../responses/BadRequest.yaml"
+        "404":
+          $ref: "../responses/NotFound.yaml"
+
+  /api/user/accounts/{id}/messages:
+    get:
+      tags: [Pro Accounts]
+      summary: List messages for a mailbox
+      operationId: proListAccountMessages
+      description: Returns paginated messages for a specific mailbox.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "../parameters/Page.yaml"
+      responses:
+        "200":
+          description: Paginated message list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: "../schemas/EmailSummary.yaml"
+                  page:
+                    type: integer
+        "404":
+          $ref: "../responses/NotFound.yaml"
+
+  # ──────────────────────────────────────────────
+  # Pro Domains
+  # ──────────────────────────────────────────────
+
+  /api/user/domains:
+    get:
+      tags: [Pro Domains]
+      summary: List custom domains
+      operationId: proListDomains
+      description: Returns all custom domains registered by the Pro user.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: List of custom domains
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  domains:
+                    type: array
+                    items:
+                      $ref: "../schemas/ProDomain.yaml"
+    post:
+      tags: [Pro Domains]
+      summary: Add a custom domain
+      operationId: proAddDomain
+      description: Registers a custom domain. Returns DNS records for verification. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domain]
+              properties:
+                domain:
+                  type: string
+                  examples:
+                    - custom.com
+      responses:
+        "201":
+          description: Domain added with DNS instructions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  domain:
+                    type: string
+                  verify_token:
+                    type: string
+                  dns_records:
+                    type: array
+                    items:
+                      $ref: "../schemas/DNSRecord.yaml"
+        "400":
+          $ref: "../responses/BadRequest.yaml"
+        "403":
+          description: Domain limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"
+        "409":
+          $ref: "../responses/Conflict.yaml"
+
+  /api/user/domains/{id}/verify:
+    post:
+      tags: [Pro Domains]
+      summary: Verify domain DNS configuration
+      operationId: proVerifyDomain
+      description: Checks DNS records for TXT and MX configuration. Verification expires after 72 hours. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  verify_status:
+                    type: string
+                    enum: [verified, pending]
+                  txt_record:
+                    type: boolean
+                  mx_record:
+                    type: boolean
+                  dns_records:
+                    type: array
+                    description: Present when status is pending
+                    items:
+                      allOf:
+                        - $ref: "../schemas/DNSRecord.yaml"
+                        - type: object
+                          properties:
+                            ok:
+                              type: boolean
+        "404":
+          $ref: "../responses/NotFound.yaml"
+        "410":
+          description: Verification expired
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"
+
+  /api/user/domains/{id}:
+    delete:
+      tags: [Pro Domains]
+      summary: Delete a custom domain
+      operationId: proDeleteDomain
+      description: Removes a custom domain. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Domain deleted
+        "404":
+          $ref: "../responses/NotFound.yaml"
+
+  # ──────────────────────────────────────────────
+  # Pro Webhooks
+  # ──────────────────────────────────────────────
+
+  /api/user/webhooks:
+    get:
+      tags: [Pro Webhooks]
+      summary: List webhooks
+      operationId: listWebhooks
+      description: Returns all webhooks configured by the Pro user.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: List of webhooks
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  webhooks:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        url:
+                          type: string
+                          format: uri
+                        events:
+                          type: array
+                          items:
+                            type: string
+                        status:
+                          type: string
+                          enum: [active, failed]
+                        failure_count:
+                          type: integer
+                        last_triggered_at:
+                          type:
+                            - string
+                            - "null"
+                          format: date-time
+                        created_at:
+                          type: string
+                          format: date-time
+    post:
+      tags: [Pro Webhooks]
+      summary: Create a webhook
+      operationId: createWebhook
+      description: Creates a webhook endpoint. Maximum 1 webhook per user. Must be HTTPS. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  format: uri
+                  description: Must be HTTPS
+                events:
+                  type: array
+                  items:
+                    type: string
+                  default: ["email.received"]
+                  examples:
+                    - ["email.received"]
+      responses:
+        "201":
+          description: Webhook created
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Webhook.yaml"
+        "400":
+          $ref: "../responses/BadRequest.yaml"
+        "403":
+          description: Webhook limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"
+
+  /api/user/webhooks/{id}:
+    delete:
+      tags: [Pro Webhooks]
+      summary: Delete a webhook
+      operationId: deleteWebhook
+      description: Removes a webhook endpoint. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Webhook deleted
+        "404":
+          $ref: "../responses/NotFound.yaml"
+
+  /api/user/webhooks/{id}/rotate:
+    post:
+      tags: [Pro Webhooks]
+      summary: Rotate webhook secret
+      operationId: rotateWebhookSecret
+      description: Generates a new signing secret. Also resets failure count and sets status to active. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: New secret generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  secret:
+                    type: string
+                    examples:
+                      - whsec_new...
+        "404":
+          $ref: "../responses/NotFound.yaml"
+
+  /api/user/webhooks/{id}/deliveries:
+    get:
+      tags: [Pro Webhooks]
+      summary: List webhook deliveries
+      operationId: listWebhookDeliveries
+      description: Returns the last 20 delivery attempts for a webhook.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: List of delivery attempts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deliveries:
+                    type: array
+                    items:
+                      $ref: "../schemas/WebhookDelivery.yaml"
+        "404":
+          $ref: "../responses/NotFound.yaml"
+
+  # ──────────────────────────────────────────────
+  # Pro Tokens
+  # ──────────────────────────────────────────────
+
+  /api/user/tokens:
+    get:
+      tags: [Pro Tokens]
+      summary: List API tokens
+      operationId: proListTokens
+      description: Returns all API tokens for the Pro user.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: List of API tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tokens:
+                    type: array
+                    items:
+                      $ref: "../schemas/Token.yaml"
+    post:
+      tags: [Pro Tokens]
+      summary: Create an API token
+      operationId: proCreateToken
+      description: Creates a long-lived API token prefixed with `tm_pro_`. The full token is only returned once. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  default: API Token
+                  examples:
+                    - My Token
+      responses:
+        "201":
+          description: Token created (secret shown only once)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  token:
+                    type: string
+                    description: "Prefixed with tm_pro_. Only returned on creation."
+                    examples:
+                      - tm_pro_...
+
+  /api/user/tokens/{id}:
+    delete:
+      tags: [Pro Tokens]
+      summary: Revoke an API token
+      operationId: proRevokeToken
+      description: Permanently revokes an API token. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Token revoked
+        "404":
+          $ref: "../responses/NotFound.yaml"

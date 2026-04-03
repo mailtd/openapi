@@ -1,0 +1,22 @@
+extends:
+  - spectral:oas
+
+rules:
+  # Override built-in rule severities
+  operation-operationId: error
+  operation-operationId-unique: error
+  operation-tag-defined: error
+  operation-description: warn
+  path-params: error
+  info-contact: warn
+  oas3-valid-media-example: warn
+
+  # Custom: Server URL must be https://api.mail.td
+  valid-server-url:
+    description: Server URL must be https://api.mail.td
+    severity: error
+    given: "$.servers[*].url"
+    then:
+      function: pattern
+      functionOptions:
+        match: "^https://api\\.mail\\.td$"

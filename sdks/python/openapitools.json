@@ -1,0 +1,8 @@
+{
+  "generatorName": "python",
+  "additionalProperties": {
+    "packageName": "mailtd",
+    "projectName": "mailtd-api-client",
+    "packageVersion": "1.0.0"
+  }
+}

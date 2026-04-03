@@ -1,0 +1,31 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  email:
+    type: string
+    format: email
+  plan:
+    type: string
+  role:
+    type: string
+  status:
+    type: string
+    enum:
+      - pending
+      - active
+      - suspended
+  max_accounts:
+    type: integer
+  max_domains:
+    type: integer
+  account_count:
+    type: integer
+  domain_count:
+    type: integer
+  created_at:
+    type: string
+    format: date-time
+  downgraded:
+    type: boolean

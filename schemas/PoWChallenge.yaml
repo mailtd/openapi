@@ -1,0 +1,12 @@
+type: object
+properties:
+  id:
+    type: string
+  salt:
+    type: string
+  difficulty:
+    type: integer
+  expires_at:
+    type: integer
+    format: int64
+    description: Unix timestamp

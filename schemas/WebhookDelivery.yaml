@@ -1,0 +1,28 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  event_type:
+    type: string
+    examples:
+      - email.received
+  event_id:
+    type: string
+  status_code:
+    type:
+      - integer
+      - "null"
+  error:
+    type:
+      - string
+      - "null"
+  attempt:
+    type: integer
+  duration_ms:
+    type:
+      - integer
+      - "null"
+  created_at:
+    type: string
+    format: date-time

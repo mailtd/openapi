@@ -1,0 +1,35 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  sender:
+    type: string
+  from:
+    type:
+      - string
+      - "null"
+  subject:
+    type:
+      - string
+      - "null"
+  address:
+    type: string
+    format: email
+  size:
+    type: integer
+  created_at:
+    type: string
+    format: date-time
+  text_body:
+    type:
+      - string
+      - "null"
+  html_body:
+    type:
+      - string
+      - "null"
+  attachments:
+    type: array
+    items:
+      $ref: "./Attachment.yaml"

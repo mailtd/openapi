@@ -1,0 +1,11 @@
+BearerAuth:
+  type: http
+  scheme: bearer
+  bearerFormat: JWT
+  description: JWT token obtained from POST /api/accounts (create) or POST /api/token (sign in). Valid for 7 days.
+
+ProBearerAuth:
+  type: http
+  scheme: bearer
+  bearerFormat: JWT
+  description: Pro JWT token or long-lived API token (tm_pro_...) for Pro endpoints.

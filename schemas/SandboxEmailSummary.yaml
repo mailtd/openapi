@@ -1,0 +1,26 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  sender:
+    type: string
+    format: email
+  from:
+    type:
+      - string
+      - "null"
+    description: "Display name and address, e.g. Name <a@b.com>"
+  subject:
+    type:
+      - string
+      - "null"
+  preview_text:
+    type:
+      - string
+      - "null"
+  size:
+    type: integer
+  created_at:
+    type: string
+    format: date-time

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+docs/
+sdks/typescript/src/
+sdks/python/src/
+sdks/go/src/
+.DS_Store

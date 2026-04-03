@@ -1,0 +1,38 @@
+type: object
+properties:
+  enabled:
+    type: boolean
+  account_id:
+    type:
+      - string
+      - "null"
+    format: uuid
+  address:
+    type:
+      - string
+      - "null"
+  smtp_host:
+    type: string
+  smtp_port:
+    type: integer
+    examples:
+      - 25
+  auth_method:
+    type: string
+    examples:
+      - PLAIN
+  username:
+    type: string
+    description: Any value accepted
+  note:
+    type: string
+    examples:
+      - Use any API token as the SMTP password
+  quota:
+    type:
+      - integer
+      - "null"
+  used:
+    type:
+      - integer
+      - "null"

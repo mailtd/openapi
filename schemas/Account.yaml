@@ -1,0 +1,17 @@
+type: object
+properties:
+  id:
+    type: string
+    format: uuid
+  address:
+    type: string
+    format: email
+  quota:
+    type: integer
+    examples:
+      - 524288000
+  used:
+    type: integer
+  created_at:
+    type: string
+    format: date-time

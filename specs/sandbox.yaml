@@ -1,0 +1,184 @@
+openapi: 3.1.0
+info:
+  title: Mail.td API - SMTP Sandbox
+  version: "2.0.0"
+  description: |
+    SMTP sandbox for capturing and inspecting test emails.
+    Point your application's SMTP to the sandbox host/port and use your API token as the SMTP password.
+  contact:
+    name: Mail.td
+    url: https://docs.mail.td
+
+servers:
+  - url: https://api.mail.td
+
+tags:
+  - name: Sandbox
+    description: SMTP sandbox for email testing
+
+components:
+  securitySchemes:
+    ProBearerAuth:
+      $ref: "../security/schemes.yaml#/ProBearerAuth"
+
+paths:
+  /api/user/sandbox:
+    get:
+      tags: [Sandbox]
+      summary: Get sandbox status and SMTP credentials
+      operationId: getSandbox
+      description: |
+        Returns sandbox configuration including SMTP credentials.
+        Point your application's SMTP to the returned host/port, use any username,
+        and use your API token as the SMTP password.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: Sandbox info
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/SandboxInfo.yaml"
+
+  /api/user/sandbox/messages:
+    get:
+      tags: [Sandbox]
+      summary: List sandbox messages
+      operationId: listSandboxMessages
+      description: Returns paginated list of captured sandbox messages.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/Page.yaml"
+      responses:
+        "200":
+          description: Paginated message list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: "../schemas/SandboxEmailSummary.yaml"
+                  page:
+                    type: integer
+    delete:
+      tags: [Sandbox]
+      summary: Purge all sandbox messages
+      operationId: purgeSandboxMessages
+      description: Deletes all sandbox messages and resets usage counter. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      responses:
+        "200":
+          description: Messages purged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: integer
+        "404":
+          description: Sandbox not found
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/Error.yaml"
+
+  /api/user/sandbox/messages/{id}:
+    get:
+      tags: [Sandbox]
+      summary: Get a sandbox message
+      operationId: getSandboxMessage
+      description: Returns full detail of a captured sandbox message.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/MessageId.yaml"
+      responses:
+        "200":
+          description: Full message detail
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/EmailDetail.yaml"
+        "404":
+          $ref: "../responses/NotFound.yaml"
+        "410":
+          $ref: "../responses/Gone.yaml"
+    delete:
+      tags: [Sandbox]
+      summary: Delete a sandbox message
+      operationId: deleteSandboxMessage
+      description: Deletes a single sandbox message. Requires active subscription.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/MessageId.yaml"
+      responses:
+        "200":
+          description: Message deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+        "404":
+          $ref: "../responses/NotFound.yaml"
+
+  /api/user/sandbox/messages/{id}/source:
+    get:
+      tags: [Sandbox]
+      summary: Download sandbox message EML source
+      operationId: getSandboxMessageSource
+      description: Returns the raw email source in RFC 822 format.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/MessageId.yaml"
+      responses:
+        "200":
+          description: Raw email source
+          content:
+            message/rfc822:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "../responses/NotFound.yaml"
+        "410":
+          $ref: "../responses/Gone.yaml"
+
+  /api/user/sandbox/messages/{id}/attachments/{index}:
+    get:
+      tags: [Sandbox]
+      summary: Download sandbox message attachment
+      operationId: getSandboxAttachment
+      description: Downloads an attachment from a sandbox message by its zero-based index.
+      security:
+        - ProBearerAuth: []
+      parameters:
+        - $ref: "../parameters/MessageId.yaml"
+        - $ref: "../parameters/AttachmentIndex.yaml"
+      responses:
+        "200":
+          description: Attachment binary
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "../responses/NotFound.yaml"
+        "410":
+          $ref: "../responses/Gone.yaml"

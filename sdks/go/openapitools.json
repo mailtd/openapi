@@ -1,0 +1,8 @@
+{
+  "generatorName": "go",
+  "additionalProperties": {
+    "packageName": "mailtd",
+    "moduleName": "github.com/mailtd/mailtd-go",
+    "packageVersion": "1.0.0"
+  }
+}

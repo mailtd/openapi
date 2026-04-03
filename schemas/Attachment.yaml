@@ -1,0 +1,10 @@
+type: object
+properties:
+  index:
+    type: integer
+  filename:
+    type: string
+  content_type:
+    type: string
+  size:
+    type: integer
